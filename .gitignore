@@ -4,3 +4,6 @@ firmware/build
 sdkconfig
 sdkconfig.old
 .clangd
+
+host/.venv/
+*.csv
