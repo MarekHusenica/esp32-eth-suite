@@ -1,1 +1,6 @@
 .vscode/
+
+firmware/build
+sdkconfig
+sdkconfig.old
+.clangd
