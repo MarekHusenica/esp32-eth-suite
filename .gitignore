@@ -7,3 +7,6 @@ sdkconfig.old
 
 host/.venv/
 *.csv
+
+.mypy_cache/
+.ruff_cache/

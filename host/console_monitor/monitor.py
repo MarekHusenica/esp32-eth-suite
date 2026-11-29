@@ -1,9 +1,11 @@
 import argparse
 import csv
+import sys
 from datetime import datetime
 from pathlib import Path
-import sys
+
 import serial
+
 
 def parse_stat_line(line: str) -> dict | None:
     fields = {}
@@ -13,9 +15,12 @@ def parse_stat_line(line: str) -> dict | None:
             fields[k.strip()] = v.strip()
     return fields
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="ESP32 - Serial Monitor")
-    parser.add_argument("--port", default="/dev/ttyACM0", help="Serial port (default: /dev/ttyACM0)")
+    parser.add_argument(
+        "--port", default="/dev/ttyACM0", help="Serial port (default: /dev/ttyACM0)"
+    )
     parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default: 115200)")
     parser.add_argument("--out", default="console_log.csv", help="Output CSV file path")
     args = parser.parse_args()
@@ -49,12 +54,14 @@ def main() -> None:
 
                 stats = parse_stat_line(line)
                 if stats:
-                    writer.writerow([
-                        ts,
-                        stats.get("uptime_ms", ""),
-                        stats.get("usb_rx", ""),
-                        line,
-                    ])
+                    writer.writerow(
+                        [
+                            ts,
+                            stats.get("uptime_ms", ""),
+                            stats.get("usb_rx", ""),
+                            line,
+                        ]
+                    )
                 else:
                     writer.writerow([ts, "", "", "", line])
 
@@ -62,6 +69,7 @@ def main() -> None:
 
         except KeyboardInterrupt:
             print("\n[INFO] Stopping...")
+
 
 if __name__ == "__main__":
     main()
