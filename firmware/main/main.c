@@ -7,7 +7,8 @@
 
 static const char *TAG = "FW_CORE";
 
-void app_main(void) {
+void app_main(void)
+{
     ESP_LOGI(TAG, "Booted successfully");
 
     uint32_t usb_rx_count = 0;
