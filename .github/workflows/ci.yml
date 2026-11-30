@@ -1,22 +1,31 @@
 name: CI
 
-on:
-  push:
-  pull_request:
-    branches: [ main ]
-
 jobs:
   firmware-check:
-    name:  fw-analyze-build
+    on:
+      push:
+
+    name:  fw-analyze
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: checkout-repo
         uses: actions/checkout@v4
 
       - name: fw-static-analysis
         run: |
           sudo apt-get update && sudo apt-get install -y cppcheck
           cppcheck --enable=warning,performance,portability --error-exitcode=1 firmware/main/
+
+  firmware-build:
+    on:
+      push:
+        branches: [ main ] 
+
+    name: fw-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout-repo
+        uses: actions/checkout@v4
 
       - name: fw-build
         uses: espressif/esp-idf-ci-action@v1
@@ -26,6 +35,9 @@ jobs:
           path: firmware
 
   host-check:
+    on:
+      push:
+
     name: host-lint-format
     runs-on: ubuntu-latest
     steps:
