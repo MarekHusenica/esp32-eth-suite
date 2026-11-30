@@ -1,0 +1,20 @@
+name: fw-build
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  firmware-build:
+    name: fw-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout-repo
+        uses: actions/checkout@v4
+
+      - name: fw-build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1.1
+          target: esp32p4
+          path: firmware
