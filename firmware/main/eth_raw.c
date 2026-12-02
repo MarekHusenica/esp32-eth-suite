@@ -2,16 +2,24 @@
 
 #include <stdatomic.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "esp_check.h"
 #include "esp_eth.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "esp_rom_crc.h"
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 
 #define ETH_MDC_GPIO 31
 #define ETH_MDIO_GPIO 52
 #define ETH_PHY_RST_GPIO 51
 #define ETH_PHY_ADDR 1
+
+#define RX_LOG_QUEUE_DEPTH 64
 
 static const char *TAG = "eth_raw";
 
@@ -21,22 +29,40 @@ static atomic_uint_fast32_t s_last_len = 0;
 static atomic_uint_fast16_t s_last_ethertype = 0;
 static atomic_bool s_link_up = false;
 
+static QueueHandle_t s_rx_log_queue = NULL;
+static atomic_uint_fast32_t s_queue_drops = 0;
+
 static esp_err_t eth_raw_rx_cb(esp_eth_handle_t eth_handle, uint8_t *buffer, uint32_t length, void *priv)
 {
     (void)eth_handle;
     (void)priv;
 
-    atomic_fetch_add(&s_rx_frames, 1);
+    uint32_t idx = atomic_fetch_add(&s_rx_frames, 1);
     atomic_fetch_add(&s_rx_bytes, length);
     atomic_store(&s_last_len, length);
 
-    uint16_t ethertype = 0;
+    eth_raw_frame_log_t rec = {0};
+    rec.rx_idx = idx;
+    rec.timestamp_us = esp_timer_get_time();
+    rec.length = length;
+    rec.crc32 = esp_rom_crc32_le(0, buffer, length);
+
     if (length >= 14) {
-        ethertype = (uint16_t)((buffer[12] << 8) | buffer[13]);
-        atomic_store(&s_last_ethertype, ethertype);
+        memcpy(rec.dst_mac, buffer, 6);
+        memcpy(rec.src_mac, buffer + 6, 6);
+        rec.ethertype = (uint16_t)((buffer[12] << 8) | buffer[13]);
+        atomic_store(&s_last_ethertype, rec.ethertype);
+
+        uint32_t payload_len = length - 14;
+        rec.preview_len = (payload_len < ETH_RAW_PREVIEW_LEN) ? (uint8_t)payload_len : ETH_RAW_PREVIEW_LEN;
+        memcpy(rec.preview, buffer + 14, rec.preview_len);
     }
 
-    ESP_LOGD(TAG, "RX frame: len=%lu ethertype=0x%04x", (unsigned long)length, ethertype);
+    if (s_rx_log_queue != NULL) {
+        if (xQueueSend(s_rx_log_queue, &rec, 0) != pdTRUE) {
+            atomic_fetch_add(&s_queue_drops, 1);
+        }
+    }
 
     free(buffer);
     return ESP_OK;
@@ -111,7 +137,15 @@ void eth_raw_get_stats(eth_raw_stats_t *out_stats)
     }
     out_stats->rx_frames = (uint32_t)atomic_load(&s_rx_frames);
     out_stats->rx_bytes = (uint32_t)atomic_load(&s_rx_bytes);
+    out_stats->queue_drops = (uint32_t)atomic_load(&s_queue_drops);
     out_stats->last_len = (uint32_t)atomic_load(&s_last_len);
     out_stats->last_ethertype = (uint16_t)atomic_load(&s_last_ethertype);
     out_stats->link_up = atomic_load(&s_link_up);
+}
+
+bool eth_raw_pop_frame_log(eth_raw_frame_log_t *out_log, uint32_t timeout_ms) {
+    if (s_rx_log_queue == NULL || out_log == NULL) {
+        return false;
+    }
+    return xQueueReceive(s_rx_log_queue, out_log, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
 }
