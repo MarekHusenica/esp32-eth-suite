@@ -31,6 +31,8 @@ def main() -> None:
 
     try:
         ser = serial.Serial(args.port, args.baud, timeout=1.0)
+        ser.dtr = False
+        ser.rts = False
     except serial.SerialException as e:
         print(f"[ERROR] Could not open {args.port}: {e}", file=sys.stderr)
         sys.exit(1)
