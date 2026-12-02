@@ -21,8 +21,8 @@ static atomic_uint_fast32_t s_last_len = 0;
 static atomic_uint_fast16_t s_last_ethertype = 0;
 static atomic_bool s_link_up = false;
 
-
-static esp_err_t eth_raw_rx_cb(esp_eth_handle_t eth_handle, uint8_t *buffer, uint32_t length, void *priv) {
+static esp_err_t eth_raw_rx_cb(esp_eth_handle_t eth_handle, uint8_t *buffer, uint32_t length, void *priv)
+{
     (void)eth_handle;
     (void)priv;
 
@@ -42,32 +42,34 @@ static esp_err_t eth_raw_rx_cb(esp_eth_handle_t eth_handle, uint8_t *buffer, uin
     return ESP_OK;
 }
 
-static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data) {
+static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
+{
     (void)arg;
     (void)event_base;
     (void)event_data;
 
     switch (event_id) {
-        case ETHERNET_EVENT_CONNECTED:
-            atomic_store(&s_link_up, true);
-            ESP_LOGI(TAG, "Ethernet link up");
-            break;
-        case ETHERNET_EVENT_DISCONNECTED:
-            atomic_store(&s_link_up, false);
-            ESP_LOGW(TAG, "Ethernet link down");
-            break;
-        case ETHERNET_EVENT_START:
-            ESP_LOGI(TAG, "Ethernet started");
-            break;
-        case ETHERNET_EVENT_STOP:
-            ESP_LOGI(TAG, "Ethernet Stopped");
-            break;
-        default:
-            break;
+    case ETHERNET_EVENT_CONNECTED:
+        atomic_store(&s_link_up, true);
+        ESP_LOGI(TAG, "Ethernet link up");
+        break;
+    case ETHERNET_EVENT_DISCONNECTED:
+        atomic_store(&s_link_up, false);
+        ESP_LOGW(TAG, "Ethernet link down");
+        break;
+    case ETHERNET_EVENT_START:
+        ESP_LOGI(TAG, "Ethernet started");
+        break;
+    case ETHERNET_EVENT_STOP:
+        ESP_LOGI(TAG, "Ethernet Stopped");
+        break;
+    default:
+        break;
     }
 }
 
-esp_err_t eth_raw_init(void) {
+esp_err_t eth_raw_init(void)
+{
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
     eth_esp32_emac_config_t esp32_emac_config = ETH_ESP32_EMAC_DEFAULT_CONFIG();
     esp32_emac_config.smi_gpio.mdc_num = ETH_MDC_GPIO;
@@ -87,31 +89,23 @@ esp_err_t eth_raw_init(void) {
     esp_eth_handle_t eth_handle = NULL;
     ESP_RETURN_ON_ERROR(esp_eth_driver_install(&config, &eth_handle), TAG, "Driver install failed");
 
-    ESP_RETURN_ON_ERROR(
-        esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &eth_event_handler, NULL),
-        TAG,
-        "Event handler register failed"
-    );
+    ESP_RETURN_ON_ERROR(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &eth_event_handler, NULL), TAG,
+                        "Event handler register failed");
 
-    ESP_RETURN_ON_ERROR(
-        esp_eth_update_input_path(eth_handle, eth_raw_rx_cb, NULL),
-        TAG,
-        "Failed to set raw RX callback"
-    );
+    ESP_RETURN_ON_ERROR(esp_eth_update_input_path(eth_handle, eth_raw_rx_cb, NULL), TAG,
+                        "Failed to set raw RX callback");
 
     bool promiscuous = true;
-    ESP_RETURN_ON_ERROR(
-        esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promiscuous),
-        TAG,
-        "Failed to enable promiscuous mode"
-    );
+    ESP_RETURN_ON_ERROR(esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promiscuous), TAG,
+                        "Failed to enable promiscuous mode");
 
     ESP_RETURN_ON_ERROR(esp_eth_start(eth_handle), TAG, "Failed to start Ethernet");
     ESP_LOGI(TAG, "Ethernet initialized");
     return ESP_OK;
 }
 
-void eth_raw_get_stats(eth_raw_stats_t *out_stats) {
+void eth_raw_get_stats(eth_raw_stats_t *out_stats)
+{
     if (out_stats == NULL) {
         return;
     }

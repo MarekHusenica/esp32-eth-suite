@@ -20,14 +20,8 @@ void app_main(void)
         eth_raw_get_stats(&stats);
 
         int64_t uptime_ms = esp_timer_get_time() / 1000;
-        printf(
-            "STAT,uptime_ms=%lld,link=%d,eth_rx=%lu,eth_bytes=%lu,last_len=%lu,last_type=0x%04x\n",
-            (long long)uptime_ms,
-            stats.link_up ? 1 : 0,
-            (unsigned long)stats.rx_frames,
-            (unsigned long)stats.rx_bytes,
-            (unsigned long)stats.last_len,
-            stats.last_ethertype
-        );
+        printf("STAT,uptime_ms=%lld,link=%d,eth_rx=%lu,eth_bytes=%lu,last_len=%lu,last_type=0x%04x\n",
+               (long long)uptime_ms, stats.link_up ? 1 : 0, (unsigned long)stats.rx_frames,
+               (unsigned long)stats.rx_bytes, (unsigned long)stats.last_len, stats.last_ethertype);
     }
 }
