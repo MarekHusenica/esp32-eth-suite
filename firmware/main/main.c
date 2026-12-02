@@ -55,5 +55,6 @@ void app_main(void)
                 (unsigned long)stats.last_len,
                 stats.last_ethertype
             );
+        }
     }
 }
