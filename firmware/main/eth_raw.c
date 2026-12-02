@@ -125,6 +125,9 @@ esp_err_t eth_raw_init(void)
     ESP_RETURN_ON_ERROR(esp_eth_ioctl(eth_handle, ETH_CMD_S_PROMISCUOUS, &promiscuous), TAG,
                         "Failed to enable promiscuous mode");
 
+    s_rx_log_queue = xQueueCreate(RX_LOG_QUEUE_DEPTH, sizeof(eth_raw_frame_log_t));
+    ESP_RETURN_ON_FALSE(s_rx_log_queue != NULL, ESP_ERR_NO_MEM, TAG, "Failed to create RX log queue");
+
     ESP_RETURN_ON_ERROR(esp_eth_start(eth_handle), TAG, "Failed to start Ethernet");
     ESP_LOGI(TAG, "Ethernet initialized");
     return ESP_OK;
