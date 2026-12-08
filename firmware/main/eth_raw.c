@@ -97,15 +97,16 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
     }
 }
 
-static void eth_raw_dump_emac_regs(void) {
+static void eth_raw_dump_emac_regs(void)
+{
     uint32_t gmac_cfg = EMAC_MAC.gmacconfig.val;
     uint32_t gmac_ff = EMAC_MAC.gmacff.val;
 
     bool ipc_en = (gmac_cfg >> 10) & 1U;
     bool je_en = (gmac_cfg >> 20) & 1U;
 
-    ESP_LOGI(TAG, "EMAC gmacconfig=0x%08lx (IPC=%d, JE=%d) gmacff=0x%08lx",
-             (unsigned long)gmac_cfg, ipc_en, je_en, (unsigned long)gmac_ff);
+    ESP_LOGI(TAG, "EMAC gmacconfig=0x%08lx (IPC=%d, JE=%d) gmacff=0x%08lx", (unsigned long)gmac_cfg, ipc_en, je_en,
+             (unsigned long)gmac_ff);
 }
 
 esp_err_t eth_raw_init(void)
@@ -164,7 +165,8 @@ void eth_raw_get_stats(eth_raw_stats_t *out_stats)
     out_stats->link_up = atomic_load(&s_link_up);
 }
 
-bool eth_raw_pop_frame_log(eth_raw_frame_log_t *out_log, uint32_t timeout_ms) {
+bool eth_raw_pop_frame_log(eth_raw_frame_log_t *out_log, uint32_t timeout_ms)
+{
     if (s_rx_log_queue == NULL || out_log == NULL) {
         return false;
     }
