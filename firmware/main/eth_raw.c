@@ -3,6 +3,7 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 
 #include "esp_check.h"
 #include "esp_eth.h"
@@ -13,6 +14,8 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+
+#include "soc/emac_mac_struct.h"
 
 #define ETH_MDC_GPIO 31
 #define ETH_MDIO_GPIO 52
@@ -94,6 +97,17 @@ static void eth_event_handler(void *arg, esp_event_base_t event_base, int32_t ev
     }
 }
 
+static void eth_raw_dump_emac_regs(void) {
+    uint32_t gmac_cfg = EMAC_MAC.gmacconfig.val;
+    uint32_t gmac_ff = EMAC_MAC.gmacff.val;
+
+    bool ipc_en = (gmac_cfg >> 10) & 1U;
+    bool je_en = (gmac_cfg >> 20) & 1U;
+
+    ESP_LOGI(TAG, "EMAC gmacconfig=0x%08lx (IPC=%d, JE=%d) gmacff=0x%08lx",
+             (unsigned long)gmac_cfg, ipc_en, je_en, (unsigned long)gmac_ff);
+}
+
 esp_err_t eth_raw_init(void)
 {
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
@@ -130,6 +144,10 @@ esp_err_t eth_raw_init(void)
 
     ESP_RETURN_ON_ERROR(esp_eth_start(eth_handle), TAG, "Failed to start Ethernet");
     ESP_LOGI(TAG, "Ethernet initialized");
+
+    EMAC_MAC.gmacconfig.val &= ~(1U << 10);
+
+    eth_raw_dump_emac_regs();
     return ESP_OK;
 }
 
