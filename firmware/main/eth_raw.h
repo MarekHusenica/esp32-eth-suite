@@ -10,6 +10,7 @@ typedef struct {
     uint32_t rx_bytes;
     uint32_t last_len;
     uint16_t last_ethertype;
+    uint32_t last_canary_seq;
     bool link_up;
 } eth_raw_stats_t;
 

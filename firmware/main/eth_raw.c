@@ -19,6 +19,7 @@ static atomic_uint_fast32_t s_rx_frames = 0;
 static atomic_uint_fast32_t s_rx_bytes = 0;
 static atomic_uint_fast32_t s_last_len = 0;
 static atomic_uint_fast16_t s_last_ethertype = 0;
+static atomic_uint_fast32_t s_last_canary_seq = 0;
 static atomic_bool s_link_up = false;
 
 static esp_err_t eth_raw_rx_cb(esp_eth_handle_t eth_handle, uint8_t *buffer, uint32_t length, void *priv)
@@ -34,6 +35,12 @@ static esp_err_t eth_raw_rx_cb(esp_eth_handle_t eth_handle, uint8_t *buffer, uin
     if (length >= 14) {
         ethertype = (uint16_t)((buffer[12] << 8) | buffer[13]);
         atomic_store(&s_last_ethertype, ethertype);
+    }
+
+    if (ethertype == 0x88B5 && length >= 18) {
+        uint32_t seq = ((uint32_t)buffer[14] << 24) | ((uint32_t)buffer[15] << 16) | ((uint32_t)buffer[16] << 8) |
+                       ((uint32_t)buffer[17]);
+        atomic_store(&s_last_canary_seq, seq);
     }
 
     ESP_LOGD(TAG, "RX frame: len=%lu ethertype=0x%04x", (unsigned long)length, ethertype);
@@ -113,5 +120,6 @@ void eth_raw_get_stats(eth_raw_stats_t *out_stats)
     out_stats->rx_bytes = (uint32_t)atomic_load(&s_rx_bytes);
     out_stats->last_len = (uint32_t)atomic_load(&s_last_len);
     out_stats->last_ethertype = (uint16_t)atomic_load(&s_last_ethertype);
+    out_stats->last_canary_seq = (uint32_t)atomic_load(&s_last_canary_seq);
     out_stats->link_up = atomic_load(&s_link_up);
 }
